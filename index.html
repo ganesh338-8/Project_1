@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>File System Simulation</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&display=swap');
+        
+        :root {
+            --primary: #6c5ce7;
+            --primary-light: #a29bfe;
+            --primary-dark: #4834d4;
+            --secondary: #00cec9;
+            --accent: #0984e3;
+            --light: #f8f9fa;
+            --dark: #2d3436;
+            --danger: #e74c3c;
+            --warning: #fdcb6e;
+            --success: #00b894;
+            --border-radius: 12px;
+            --box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+            --box-shadow-sm: 0 5px 15px rgba(0, 0, 0, 0.08);
+            --transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Montserrat', sans-serif;
+            color: var(--dark);
+            line-height: 1.6;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background-size: 400% 400%;
+            animation: gradient 15s ease infinite;
+            overflow-x: hidden;
+            padding: 40px 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        @keyframes gradient {
+            0% {
+                background-position: 0% 50%;
+            }
+            50% {
+                background-position: 100% 50%;
+            }
+            100% {
+                background-position: 0% 50%;
+            }
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 1000px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            padding: 40px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            position: relative;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 6px;
+            background: linear-gradient(90deg, var(--primary) 0%, var(--accent) 100%);
+        }
+        
+        h1 {
+            text-align: center;
+            color: var(--primary);
+            margin-bottom: 32px;
+            font-weight: 700;
+            position: relative;
+            padding-bottom: 15px;
+            font-size: 32px;
+            letter-spacing: 1px;
+        }
+        
+        h1:after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100px;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary) 0%, var(--accent) 100%);
+            border-radius: 2px;
+        }
+        
+        .controls-section {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+            padding: 20px;
+            background-color: rgba(255, 255, 255, 0.8);
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow-sm);
+            position: relative;
+            border: 1px solid rgba(108, 92, 231, 0.2);
+        }
+        
+        .controls-section::before {
+            content: 'Create New Item';
+            position: absolute;
+            top: -12px;
+            left: 20px;
+            background: linear-gradient(90deg, var(--primary) 0%, var(--accent) 100%);
+            color: white;
+            padding: 5px 15px;
+            font-size: 12px;
+            border-radius: 20px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+        
+        .search-section {
+            display: flex;
+            gap: 15px;
+            margin: 25px 0;
+            padding: 20px;
+            background-color: rgba(255, 255, 255, 0.8);
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow-sm);
+            position: relative;
+            border: 1px solid rgba(108, 92, 231, 0.2);
+        }
+        
+        .search-section::before {
+            content: 'Search Files';
+            position: absolute;
+            top: -12px;
+            left: 20px;
+            background: linear-gradient(90deg, var(--accent) 0%, var(--secondary) 100%);
+            color: white;
+            padding: 5px 15px;
+            font-size: 12px;
+            border-radius: 20px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+        
+        input, button, select {
+            padding: 14px 20px;
+            border: 1px solid rgba(108, 92, 231, 0.3);
+            border-radius: var(--border-radius);
+            font-size: 14px;
+            transition: var(--transition);
+            width: 100%;
+            font-family: 'Montserrat', sans-serif;
+        }
+        
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(108, 92, 231, 0.25);
+        }
+        
+        button {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            position: relative;
+            overflow: hidden;
+            z-index: 1;
+        }
+        
+        button:before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, var(--accent) 0%, var(--primary-light) 100%);
+            transition: all 0.6s;
+            z-index: -1;
+        }
+        
+        button:hover:before {
+            left: 0;
+        }
+        
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 7px 14px rgba(50, 50, 93, 0.1), 0 3px 6px rgba(0, 0, 0, 0.08);
+        }
+        
+        button:active {
+            transform: translateY(-1px);
+        }
+        
+        .file-list {
+            border: none;
+            border-radius: var(--border-radius);
+            max-height: 500px;
+            overflow-y: auto;
+            background-color: rgba(255, 255, 255, 0.8);
+            box-shadow: var(--box-shadow-sm);
+            padding: 10px;
+            scrollbar-width: thin;
+            scrollbar-color: var(--primary) rgba(255, 255, 255, 0.5);
+        }
+        
+        .file-list::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        .file-list::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.5);
+            border-radius: 10px;
+        }
+        
+        .file-list::-webkit-scrollbar-thumb {
+            background-color: var(--primary);
+            border-radius: 10px;
+        }
+        
+        .file-list:empty:before {
+            content: "No files or directories found";
+            display: block;
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--dark);
+            font-style: italic;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 24 24' fill='none' stroke='%23dee2e6' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z'%3E%3C/path%3E%3Cpolyline points='14 2 14 8 20 8'%3E%3C/polyline%3E%3Cline x1='12' y1='18' x2='12' y2='12'%3E%3C/line%3E%3Cline x1='9' y1='15' x2='15' y2='15'%3E%3C/line%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: center 20px;
+            background-size: 60px;
+            padding-top: 100px;
+        }
+        
+        .file-item {
+            padding: 15px 20px;
+            border-radius: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: var(--transition);
+            margin-bottom: 12px;
+            background-color: white;
+            border: 1px solid rgba(108, 92, 231, 0.15);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.02);
+        }
+        
+        .file-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(108, 92, 231, 0.1);
+            border-color: var(--primary-light);
+        }
+        
+        .file-name {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 500;
+            color: var(--dark);
+        }
+        
+        .file-icon {
+            font-size: 24px;
+            width: 45px;
+            height: 45px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, rgba(108, 92, 231, 0.1) 0%, rgba(9, 132, 227, 0.1) 100%);
+            border-radius: 10px;
+            transition: var(--transition);
+        }
+        
+        .file-item:hover .file-icon {
+            background: linear-gradient(135deg, rgba(108, 92, 231, 0.2) 0%, rgba(9, 132, 227, 0.2) 100%);
+            transform: scale(1.05);
+        }
+        
+        .file-actions {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .file-actions button {
+            padding: 8px 15px;
+            font-size: 12px;
+            border-radius: 8px;
+            min-width: 70px;
+        }
+        
+        .btn-read {
+            background: linear-gradient(135deg, #0984e3 0%, #74b9ff 100%);
+        }
+        
+        .btn-write {
+            background: linear-gradient(135deg, #fdcb6e 0%, #ffeaa7 100%);
+        }
+        
+        .btn-delete {
+            background: linear-gradient(135deg, #e74c3c 0%, #ff7675 100%);
+        }
+        
+        .btn-permissions {
+            background: linear-gradient(135deg, #6c5ce7 0%, #a29bfe 100%);
+        }
+        
+        .message {
+            padding: 15px 20px;
+            margin: 20px 0;
+            border-radius: var(--border-radius);
+            font-weight: 500;
+            transition: var(--transition);
+            opacity: 0;
+            transform: translateY(-10px);
+            position: relative;
+        }
+        
+        .message.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        
+        .error {
+            background-color: rgba(231, 76, 60, 0.1);
+            color: var(--danger);
+            border-left: 4px solid var(--danger);
+        }
+        
+        .success {
+            background-color: rgba(0, 184, 148, 0.1);
+            color: var(--success);
+            border-left: 4px solid var(--success);
+        }
+        
+        .floating-particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+        }
+        
+        .particle {
+            position: absolute;
+            width: 6px;
+            height: 6px;
+            background-color: rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            animation: float 15s infinite linear;
+        }
+        
+        @keyframes float {
+            0% {
+                transform: translateY(0) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-100vh) rotate(360deg);
+                opacity: 0;
+            }
+        }
+        
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            .controls {
+                grid-template-columns: 1fr;
+            }
+            
+            .file-item {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 15px;
+            }
+            
+            .file-actions {
+                width: 100%;
+                justify-content: space-between;
+                flex-wrap: wrap;
+            }
+            
+            body {
+                padding: 15px;
+            }
+            
+            .container {
+                padding: 25px 20px;
+            }
+            
+            h1 {
+                font-size: 24px;
+            }
+            
+            .floating-particles {
+                display: none;
+            }
+        }
+        
+        /* Dark mode support */
+        @media (prefers-color-scheme: dark) {
+            .container {
+                background: rgba(45, 52, 54, 0.85);
+            }
+            
+            .controls-section, .search-section {
+                background-color: rgba(45, 52, 54, 0.8);
+                border: 1px solid rgba(108, 92, 231, 0.3);
+            }
+            
+            .file-item {
+                background-color: rgba(45, 52, 54, 0.9);
+                border-color: rgba(108, 92, 231, 0.3);
+            }
+            
+            .file-name {
+                color: #f8f9fa;
+            }
+            
+            input, select {
+                background-color: rgba(45, 52, 54, 0.9);
+                color: #f8f9fa;
+                border-color: rgba(108, 92, 231, 0.4);
+            }
+            
+            input::placeholder {
+                color: #a0a0a0;
+            }
+            
+            .file-list {
+                background-color: rgba(45, 52, 54, 0.6);
+            }
+            
+            h1 {
+                color: #a29bfe;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="floating-particles" id="particles"></div>
+    <div class="container">
+        <h1>File System Simulation</h1>
+        
+        <div class="controls-section">
+            <input type="text" id="fileName" placeholder="File/Directory Name">
+            <select id="fileType">
+                <option value="file">File</option>
+                <option value="directory">Directory</option>
+            </select>
+            <select id="allocationMethod" onchange="toggleContentInput()">
+                <option value="contiguous">Contiguous</option>
+                <option value="linked">Linked</option>
+                <option value="indexed">Indexed</option>
+            </select>
+            <input type="text" id="fileContent" placeholder="File Content (for files)">
+            <button onclick="createItem()">Create</button>
+        </div>
+        
+        <div class="search-section">
+            <input type="text" id="searchQuery" placeholder="Search files and directories...">
+            <button onclick="searchItems()">Search</button>
+            <button onclick="renderFileList(fs.currentDir.children)">Show All</button>
+        </div>
+        
+        <div id="message" class="message"></div>
+        <div class="file-list" id="fileList"></div>
+    </div>
+
+    <script>
+        // Create floating particles
+        function createParticles() {
+            const particlesContainer = document.getElementById('particles');
+            const particleCount = 30;
+            
+            for (let i = 0; i < particleCount; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                
+                // Random positioning and animation
+                const size = Math.random() * 6 + 2;
+                const left = Math.random() * 100;
+                const duration = Math.random() * 20 + 10;
+                const delay = Math.random() * 10;
+                
+                particle.style.width = `${size}px`;
+                particle.style.height = `${size}px`;
+                particle.style.left = `${left}%`;
+                particle.style.bottom = `-${size}px`;
+                particle.style.opacity = Math.random() * 0.6 + 0.2;
+                particle.style.animationDuration = `${duration}s`;
+                particle.style.animationDelay = `${delay}s`;
+                
+                particlesContainer.appendChild(particle);
+            }
+        }
+        
+        // File System Backend
+        class FileSystem {
+            constructor() {
+                this.root = { type: 'directory', name: '/', children: {}, permissions: { read: true, write: true } };
+                this.currentDir = this.root;
+                this.blocks = new Array(100).fill(null); // Simulated disk blocks
+            }
+
+            // Create file or directory
+            create(name, type, content = '', allocationMethod = 'contiguous') {
+                if (this.currentDir.children[name]) {
+                    return { success: false, message: 'Item already exists' };
+                }
+                if (!this.currentDir.permissions.write) {
+                    return { success: false, message: 'Write permission denied' };
+                }
+
+                const item = { type, name, permissions: { read: true, write: true } };
+                if (type === 'file') {
+                    item.content = content;
+                    item.allocationMethod = allocationMethod;
+                    item.blocks = this.allocateBlocks(content.length, allocationMethod);
+                    if (!item.blocks) {
+                        return { success: false, message: 'No space available' };
+                    }
+                } else {
+                    item.children = {};
+                }
+                this.currentDir.children[name] = item;
+                return { success: true, message: `${type} created successfully` };
+            }
+
+            // Allocate blocks based on method
+            allocateBlocks(size, method) {
+                const blocksNeeded = Math.ceil(size / 10); // Assume 10 bytes per block
+                let allocatedBlocks = [];
+
+                if (method === 'contiguous') {
+                    let start = -1;
+                    let count = 0;
+                    for (let i = 0; i < this.blocks.length; i++) {
+                        if (this.blocks[i] === null) {
+                            if (start === -1) start = i;
+                            count++;
+                            if (count === blocksNeeded) {
+                                for (let j = start; j < start + blocksNeeded; j++) {
+                                    this.blocks[j] = true;
+                                    allocatedBlocks.push(j);
+                                }
+                                return allocatedBlocks;
+                            }
+                        } else {
+                            start = -1;
+                            count = 0;
+                        }
+                    }
+                } else if (method === 'linked') {
+                    for (let i = 0; i < this.blocks.length && allocatedBlocks.length < blocksNeeded; i++) {
+                        if (this.blocks[i] === null) {
+                            this.blocks[i] = true;
+                            allocatedBlocks.push(i);
+                        }
+                    }
+                } else if (method === 'indexed') {
+                    const indexBlock = this.blocks.findIndex(b => b === null);
+                    if (indexBlock === -1) return null;
+                    this.blocks[indexBlock] = true;
+                    allocatedBlocks.push(indexBlock);
+                    for (let i = 0; i < this.blocks.length && allocatedBlocks.length < blocksNeeded + 1; i++) {
+                        if (this.blocks[i] === null && i !== indexBlock) {
+                            this.blocks[i] = true;
+                            allocatedBlocks.push(i);
+                        }
+                    }
+                }
+                if (allocatedBlocks.length < blocksNeeded) {
+                    allocatedBlocks.forEach(i => this.blocks[i] = null);
+                    return null;
+                }
+                return allocatedBlocks;
+            }
+
+            // Read file content
+            read(name) {
+                const item = this.currentDir.children[name];
+                if (!item) return { success: false, message: 'Item not found' };
+                if (!item.permissions.read) return { success: false, message: 'Read permission denied' };
+                if (item.type === 'file') {
+                    return { success: true, content: item.content };
+                }
+                return { success: false, message: 'Cannot read directory' };
+            }
+
+            // Write to file
+            write(name, content) {
+                const item = this.currentDir.children[name];
+                if (!item) return { success: false, message: 'File not found' };
+                if (item.type !== 'file') return { success: false, message: 'Not a file' };
+                if (!item.permissions.write) return { success: false, message: 'Write permission denied' };
+                item.blocks.forEach(i => this.blocks[i] = null);
+                item.blocks = this.allocateBlocks(content.length, item.allocationMethod);
+                if (!item.blocks) return { success: false, message: 'No space available' };
+                item.content = content;
+                return { success: true, message: 'File updated' };
+            }
+
+            // Delete file or directory
+            delete(name) {
+                const item = this.currentDir.children[name];
+                if (!item) return { success: false, message: 'Item not found' };
+                if (!this.currentDir.permissions.write) return { success: false, message: 'Write permission denied' };
+                if (item.type === 'file') {
+                    item.blocks.forEach(i => this.blocks[i] = null);
+                } else if (Object.keys(item.children).length > 0) {
+                    return { success: false, message: 'Directory not empty' };
+                }
+                delete this.currentDir.children[name];
+                return { success: true, message: 'Item deleted' };
+            }
+
+            // Search items
+            search(query) {
+                const results = [];
+                for (const name in this.currentDir.children) {
+                    const item = this.currentDir.children[name];
+                    if (item.permissions.read && name.toLowerCase().includes(query.toLowerCase())) {
+                        results.push({ name, type: item.type });
+                    }
+                }
+                return results;
+            }
+
+            // Change permissions
+            setPermissions(name, read, write) {
+                const item = this.currentDir.children[name];
+                if (!item) return { success: false, message: 'Item not found' };
+                item.permissions.read = read;
+                item.permissions.write = write;
+                return { success: true, message: 'Permissions updated' };
+            }
+        }
+
+        // Frontend Logic
+        const fs = new FileSystem();
+        const fileList = document.getElementById('fileList');
+        const messageDiv = document.getElementById('message');
+
+        function toggleContentInput() {
+            const allocationMethod = document.getElementById('allocationMethod').value;
+            const fileType = document.getElementById('fileType').value;
+            const fileContent = document.getElementById('fileContent');
+            fileContent.style.display = fileType === 'file' ? 'block' : 'none';
+            if (fileType === 'directory') {
+                document.getElementById('allocationMethod').style.display = 'none';
+            } else {
+                document.getElementById('allocationMethod').style.display = 'block';
+            }
+        }
+
+        function displayMessage(message, isError = false) {
+            messageDiv.textContent = message;
+            messageDiv.className = isError ? 'message error show' : 'message success show';
+            setTimeout(() => {
+                messageDiv.classList.remove('show');
+            }, 3000);
+        }
+
+        function renderFileList(items) {
+            fileList.innerHTML = '';
+            for (const name in items) {
+                const item = items[name];
+                const div = document.createElement('div');
+                div.className = 'file-item';
+                div.innerHTML = `
+                    <div class="file-name">
+                        <span class="file-icon">${item.type === 'file' ? '📄' : '📁'}</span>
+                        <span>${name}</span>
+                    </div>
+                    <div class="file-actions">
+                        <button class="btn-read" onclick="readFile('${name}')">Read</button>
+                        <button class="btn-write" onclick="promptWriteFile('${name}')">Write</button>
+                        <button class="btn-delete" onclick="deleteItem('${name}')">Delete</button>
+                        <button class="btn-permissions" onclick="togglePermissions('${name}')">Permissions</button>
+                    </div>
+                `;
+                fileList.appendChild(div);
+            }
+        }
+
+        function createItem() {
+            const name = document.getElementById('fileName').value.trim();
+            const type = document.getElementById('fileType').value;
+            const content = document.getElementById('fileContent').value;
+            const allocationMethod = document.getElementById('allocationMethod').value;
+
+            if (!name) {
+                displayMessage('Name is required', true);
+                return;
+            }
+
+            const result = fs.create(name, type, content, allocationMethod);
+            displayMessage(result.message, !result.success);
+            if (result.success) {
+                renderFileList(fs.currentDir.children);
+                document.getElementById('fileName').value = '';
+                document.getElementById('fileContent').value = '';
+            }
+        }
+
+        function readFile(name) {
+            const result = fs.read(name);
+            displayMessage(result.success ? result.content : result.message, !result.success);
+        }
+
+        function promptWriteFile(name) {
+            const content = prompt('Enter new file content:');
+            if (content !== null) {
+                const result = fs.write(name, content);
+                displayMessage(result.message, !result.success);
+            }
+        }
+
+        function deleteItem(name) {
+            if (confirm(`Delete ${name}?`)) {
+                const result = fs.delete(name);
+                displayMessage(result.message, !result.success);
+                if (result.success) {
+                    renderFileList(fs.currentDir.children);
+                }
+            }
+        }
+
+        function togglePermissions(name) {
+            const read = confirm('Allow read permission?');
+            const write = confirm('Allow write permission?');
+            const result = fs.setPermissions(name, read, write);
+            displayMessage(result.message, !result.success);
+        }
+
+        function searchItems() {
+            const query = document.getElementById('searchQuery').value.trim();
+            if (!query) {
+                renderFileList(fs.currentDir.children);
+                return;
+            }
+            const results = fs.search(query);
+            const filteredItems = {};
+            results.forEach(item => {
+                filteredItems[item.name] = fs.currentDir.children[item.name];
+            });
+            renderFileList(filteredItems);
+        }
+
+        // Initialize
+        createParticles();
+        toggleContentInput();
+        renderFileList(fs.currentDir.children);
+    </script>
+</body>
+</html>
